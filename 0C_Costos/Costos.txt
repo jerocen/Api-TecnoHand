@@ -1,0 +1,4 @@
+El contenido de esta carpeta es todo relacionado con los costos del desarrollo de software:
+00_costos_COCOMO
+01_costos_COCOMO_Software   
+

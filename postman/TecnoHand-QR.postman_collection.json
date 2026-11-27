@@ -1,0 +1,71 @@
+{
+  "info": {
+    "name": "TecnoHand QR temporal",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "residenteCorreo", "value": "ana@example.test" },
+    { "key": "guardiaCorreo", "value": "miguel.guard@example.test" },
+    { "key": "password", "value": "123456" }
+  ],
+  "item": [
+    {
+      "name": "1. Login residente",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"correo_login\": \"{{residenteCorreo}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('residenteJwt', body.token);"] } }]
+    },
+    {
+      "name": "2. Crear QR de 1 minuto y 1 uso",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{residenteJwt}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"vivienda_id\": 1,\n  \"nombre_visitante\": \"Prueba Postman\",\n  \"duracion_segundos\": 60,\n  \"usos_maximos\": 1\n}" },
+        "url": "{{baseUrl}}/qr/temporales"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('codigoQr', body.codigo_qr);"] } }]
+    },
+    {
+      "name": "3. Login guardia",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"correo_login\": \"{{guardiaCorreo}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('guardiaJwt', body.token);"] } }]
+    },
+    {
+      "name": "4. Escanear QR (debe permitir)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{guardiaJwt}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"codigo_qr\": \"{{codigoQr}}\"\n}" },
+        "url": "{{baseUrl}}/qr/escanear"
+      }
+    },
+    {
+      "name": "5. Repetir escaneo (debe devolver ya_usado)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{guardiaJwt}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"codigo_qr\": \"{{codigoQr}}\"\n}" },
+        "url": "{{baseUrl}}/qr/escanear"
+      }
+    }
+  ]
+}
